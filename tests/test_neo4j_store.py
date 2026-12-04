@@ -12,6 +12,9 @@ class FakeResult:
     def single(self):
         return self.record
 
+    def consume(self):
+        return None
+
 
 class FakeTransaction:
     def __init__(self, driver):
