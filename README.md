@@ -1,49 +1,37 @@
-# Enterprise Context Graph & GraphRAG Platform
+# Enterprise Context Graph — Graph Traversal Foundation
 
-> Independent portfolio project · GraphRAG
+A tested Python API for validating entity relationships and exploring bounded graph neighborhoods.
 
-A graph traversal core for exploring entities and relationships before adding a retrieval or generation layer.
+## Implemented
 
-## What is implemented
+- Validate directed relationship records with source, target, and relation.
+- Build an in-memory adjacency graph from supplied relationships.
+- Traverse reachable nodes with bounded breadth-first search.
+- Filter traversal by relationship type and return hop distances and induced edges.
+- Expose traversal controls through FastAPI and validate hop limits.
 
-`src/enterprise_context_graph_graphrag/core.py` contains the domain logic. The public functions are `validate_records` and `analyze`; their inputs are ordinary Python records so the logic can be tested without cloud credentials.
+This is a graph traversal foundation, not a complete GraphRAG application. Neo4j, Cypher persistence, entity extraction, document ingestion, embeddings, LangChain, LangGraph, and LLM answer synthesis are not implemented.
 
-The current implementation builds an undirected adjacency view and returns nodes reachable within a hop limit. Entity extraction, graph storage, and LLM synthesis are not bundled.
-
-## Technology
-
-Python PySpark Databricks Delta Lake Neo4j Cypher LangChain LangGraph
-
-## Run locally
-
-Python 3.10 or newer is required. From this directory:
+## Setup
 
 ```bash
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-python -m pytest -q
+python -m pip install -e ".[dev]"
+pytest -q
 ```
 
-If you want to run the HTTP service, start it with the module shown in `pyproject.toml` and the package API file. The interactive API schema is available at `/docs` when the service is running.
+## Run the API
 
-## Repository layout
+```bash
+uvicorn enterprise_context_graph_graphrag.api:app --reload
+```
 
-- `src/` — application and domain code
-- `tests/` — deterministic tests using local inputs
-- `data/` or `examples/` — small example inputs where included
-- `docs/` — design, operations, and security notes
-- `.github/workflows/` — automated checks
+Open http://127.0.0.1:8000/docs. POST /analyze accepts relationship records, optional start node, max_hops, and relation_filter.
 
-## Design notes
+## Limitations
 
-The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
-
-## Next engineering steps
-
-The next step is to connect the relevant managed service, add an integration test against that service, and record the runtime configuration used. Those steps should be completed before describing the project as deployed.
+The graph is rebuilt in memory per request; there is no persistence, identity resolution, tenant isolation, or document provenance. Example records are synthetic. Use a graph database and access-control layer before treating this as an enterprise knowledge graph.
 
 ## License
 
