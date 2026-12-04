@@ -58,15 +58,13 @@ class Neo4jGraphStore:
         MATCH (origin:Entity {{id: $start}})
         OPTIONAL MATCH path=(origin)-[:RELATED*0..{max_hops}]-(node:Entity)
         WHERE node IS NOT NULL {relation_clause}
-        WITH collect(DISTINCT path) AS paths
-        UNWIND paths AS p
-        UNWIND nodes(p) AS n
-        WITH collect(DISTINCT n.id) AS node_ids, paths
-        RETURN node_ids AS nodes,
-               [p IN paths WHERE p IS NOT NULL | {{
-                   source: startNode(last(relationships(p))).id,
-                   target: endNode(last(relationships(p))).id,
-                   relation: last(relationships(p)).relation
+        WITH collect(DISTINCT {{node: node.id, hops: length(path)}}) AS reachable,
+             collect(DISTINCT path) AS paths
+        RETURN reachable,
+               [p IN paths WHERE p IS NOT NULL AND length(p) > 0 | {{
+                   source: nodes(p)[0].id,
+                   target: nodes(p)[-1].id,
+                   relation: relationships(p)[-1].relation
                }}] AS edges
         """
         params = {"start": start.strip()}
@@ -76,7 +74,11 @@ class Neo4jGraphStore:
             record = session.run(query, **params).single()
         if not record:
             return {"nodes": [], "edges": [], "reachable": [], "subgraph_edges": []}
-        nodes = sorted(record["nodes"] or [])
+        reachable_rows = record["reachable"] or []
+        reachable_rows = sorted(
+            ({"node": row["node"], "hops": int(row["hops"])} for row in reachable_rows),
+            key=lambda row: (row["hops"], row["node"]),
+        )
+        nodes = sorted({row["node"] for row in reachable_rows})
         edges = record["edges"] or []
-        reachable = [{"node": node, "hops": 0 if node == start.strip() else None} for node in nodes]
-        return {"nodes": nodes, "edges": edges, "reachable": reachable, "subgraph_edges": edges}
+        return {"nodes": nodes, "edges": edges, "reachable": reachable_rows, "subgraph_edges": edges}
